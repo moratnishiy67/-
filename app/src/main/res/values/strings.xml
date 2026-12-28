@@ -1,0 +1,57 @@
+<resources>
+    <string name="app_name">Друнский</string>
+    <string name="app_title_full">Друнский Переводчик</string>
+    <string name="app_subtitle">Русский ⇄ Друнский</string>
+
+    <string name="tab_translator">Переводчик</string>
+    <string name="tab_dictionary">Словарь</string>
+
+    <string name="dir_ru_to_dr">Русский → Друнский</string>
+    <string name="dir_dr_to_ru">Друнский → Русский</string>
+    <string name="lang_ru">Русский</string>
+    <string name="lang_dr">Друнский</string>
+    <string name="badge_ru">РУС</string>
+    <string name="badge_dr">ДРУН</string>
+    <string name="badge_custom">Моё</string>
+
+    <string name="action_swap_transfer">Поменять и перенести</string>
+    <string name="cd_swap_direction">Поменять направление и перенести перевод</string>
+    <string name="action_original_level">Оригинал (25%)</string>
+    <string name="label_drun_level">Уровень друнскости</string>
+    <string name="placeholder_input">Напиши что-нибудь…</string>
+    <string name="placeholder_output">Здесь появится перевод</string>
+
+    <string name="action_regen">Обновить</string>
+    <string name="action_clear">Очистить</string>
+    <string name="action_copy">Копировать</string>
+    <string name="action_share">Поделиться</string>
+    <string name="cd_regen">Перемешать случайные замены</string>
+    <string name="cd_clear">Очистить текст</string>
+    <string name="cd_copy">Скопировать перевод</string>
+    <string name="cd_share">Поделиться переводом</string>
+    <string name="cd_clear_search">Очистить поиск</string>
+    <string name="cd_delete_word">Удалить слово</string>
+    <string name="cd_brand_icon">Логотип Друнского переводчика</string>
+
+    <string name="msg_shuffled">Замены перемешаны</string>
+    <string name="msg_copied">Скопировано в буфер</string>
+    <string name="msg_cleared">Текст очищен</string>
+    <string name="msg_fill_both">Заполни оба поля</string>
+    <string name="msg_word_added">Добавлено и сохранено</string>
+    <string name="msg_word_deleted">Слово удалено</string>
+
+    <string name="section_breakdown">Разбор по словам</string>
+    <string name="section_breakdown_empty">Начни вводить текст, чтобы увидеть разбор</string>
+    <string name="section_examples">Примеры</string>
+    <string name="section_add_word">Добавить слово</string>
+    <string name="section_base_dict">База слов</string>
+    <string name="hint_custom_storage">Свои слова сохраняются на устройстве и доступны без интернета.</string>
+
+    <string name="placeholder_new_ru">По-русски</string>
+    <string name="placeholder_new_dr">По-друнски</string>
+    <string name="action_add">Добавить</string>
+    <string name="placeholder_search">Поиск по словарю</string>
+    <string name="empty_search_title">Ничего не найдено</string>
+    <string name="empty_search_subtitle">Попробуй другой запрос или добавь слово выше</string>
+    <string name="share_chooser_title">Поделиться переводом</string>
+</resources>

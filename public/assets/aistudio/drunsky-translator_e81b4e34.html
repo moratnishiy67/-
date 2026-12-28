@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Друнский Переводчик</title>
+<style>
+:root{color-scheme:dark;--bg:#1b1730;--card:#27213f;--line:#443a66;--text:#f3efff;--mut:#aca2cc;--acc:#ffb43d;--alt:#6fe0c2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:clamp(28px,7vw,46px);line-height:1.05;margin:8px 0 16px;font-weight:900;color:var(--acc)}
+h3{margin:18px 0 8px;font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button,input,textarea,.out{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 13px}
+button{cursor:pointer}
+button:hover{border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--alt)}
+button.on{background:var(--acc);color:#241600;border-color:var(--acc);font-weight:700}
+input[type=range]{flex:1;min-width:160px;accent-color:var(--acc);padding:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+textarea,.out{width:100%;min-height:170px;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+textarea{resize:vertical}
+.out{border-color:var(--acc)}
+.chip{font-size:14px;padding:4px 10px;border-radius:20px;border:1px solid var(--line);color:var(--mut)}
+.chip.ch{border-color:var(--alt);color:var(--text)}
+.hide{display:none}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px}
+.item{background:var(--card);border-radius:8px;padding:6px 10px;overflow-wrap:anywhere}
+.mut{color:var(--mut);font-size:14px}
+input[type=text]{flex:1;min-width:140px}
+</style>
+</head>
+<body>
+<main>
+<h1>Друнский Переводчик</h1>
+<div class="row">
+<button id="tabT" class="on">Переводчик</button>
+<button id="tabD">Словарь</button>
+</div>
+
+<section id="pageT">
+<div class="row">
+<button id="dir"></button>
+<button id="swap">⇄ Поменять и перенести текст</button>
+</div>
+<div class="row">
+<label for="lvl">Уровень друнскости: <b id="lvlText">25%</b></label>
+<input id="lvl" type="range" min="0" max="100" value="25">
+<button id="orig">Оригинал (25%)</button>
+</div>
+<div class="grid">
+<div><label for="src" id="srcName"></label><textarea id="src" placeholder="Напиши что-нибудь"></textarea></div>
+<div><span id="outName"></span><div id="out" class="out" aria-live="polite"></div></div>
+</div>
+<div class="row">
+<button id="regen">Обновить</button>
+<button id="clear">Очистить</button>
+<button id="copy">Копировать</button>
+<span id="msg" class="mut"></span>
+</div>
+<h3>Разбор по словам</h3>
+<div id="chips" class="row"></div>
+<h3>Примеры</h3>
+<div id="examples" class="row"></div>
+</section>
+
+<section id="pageD" class="hide">
+<h3>Добавить слово</h3>
+<div class="row">
+<input type="text" id="newRu" placeholder="По-русски">
+<input type="text" id="newDr" placeholder="По-друнски">
+<button id="add">Добавить</button>
+</div>
+<div id="addMsg" class="mut">Если браузер запретит сохранение, слово доживёт до перезагрузки страницы.</div>
+<h3>База</h3>
+<div class="row"><input type="text" id="find" placeholder="Поиск по словарю"></div>
+<div id="list" class="list"></div>
+</section>
+</main>
+
+<script>
+(function(){
+"use strict";
+// [русские варианты через /, друнские через |, тип: n сущ., a прилаг., иначе неизменяемое, инверсия]
+var BASE=[
+["вкусно и точка","вкусочка"],["да","жп|жа|жк|ба|юа"],["нет","нiт"],["я","ч"],
+["автобус","абоба","n"],["делай","желй"],["делайте","желйте"],["пока","дос"],
+["отпустили","отпкстилиг"],["вообще","ваде"],["жена","жинька","n"],["буквально","буква"],
+["замерзну","змерзну"],["вкусный","вкагый","a"],["диван","двиан","n"],["деньги","беньги"],
+["виноград","виноват","n"],["списки","сиськи"],["диски","сиськи"],
+["посмеялся","посмеяйца","","посмеяйцала"],["посмеялась","посмеяйцала","","посмеяйца"],
+["покупай","покпуйа"],["самолет","саломет","n"],["самокат","сакамат","n"],["друг","друн","n"],
+["фонарик","лихтарик","n"],["дисковод","сиськовод","n"],["привет","на"],["пополнить","поподнить"],
+["батя/папа","батч","n"],["отец","батч"],["мама","мамность","n"],["машина/машинка","машонка","n"],
+["дом","жом","n"],["Марат","Морад","n"],["Костя","Крис","n"],["Кирилл/Кирил","Эрин","n"],
+["пополнение","переполнение"],["думать","жумать"],["так","тау"],["сегодня","седня"],["дед","дод","n"],
+["долбаеб/долбоеб","долбаб","n"],["нищий","нидий|нижий"],["нищета","нищита","n"],["понял","пон"],
+["кстати","кста"],["понедельник","пон"],["попугай","попукай"],["пораньше","поранье"],
+["Таскира/биологичка","тазик","n"],["Светлана/Светка","Светик","n"],["телефон/тел","телифон","n"],
+["если","ес"],["гений","гей|гелий"],["Gemini/гемини","гесини"]
+];
+// отдельные формы: русская=друнская
+var FORMS="друзья=друны друзей=друнов друзьям=друнам друзьями=друнами мать=мамность матери=мамности матерью=мамностью отца=батча отцу=батчу отцом=батчем деньгами=беньгами денег=бенег списков=сисек списками=сиськами дисков=сисек поняла=пон поняли=пон посмеялись=посмеяйцы отпустил=отпкстилг думаю=жумаю думаешь=жумаешь думает=жумает думаем=жумаем думают=жумают думал=жумал думала=жумала замерзнешь=змерзнешь замерзнет=змерзнет попугая=попукая попугаю=попукаю попугаи=попукаи гения=гея гению=гею нищая=нидяя нищие=нидие";
+// падежи: им, род, дат, вин, тв, пр, мн. им, род, дат, тв, пр
+var END={
+m:["","а","у","","ом","е","ы","ов","ам","ами","ах"],
+f:["а","ы","е","у","ой","е","ы","","ам","ами","ах"],
+y:["я","и","е","ю","ей","е","и","ей","ям","ями","ях"],
+s:["ь","и","и","ь","ью","и","и","ей","ям","ями","ях"]};
+var ADJ=["ый","ого","ому","ым","ом","ая","ой","ую","ое","ые","ых","ыми"];
+
+var F={},R={},maxLen=1,mine=[],seed=1,toDrun=true;
+function el(id){return document.getElementById(id);}
+function norm(s){return s.toLowerCase().replace(/ё/g,"е").trim().replace(/\s+/g," ");}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+function has(o,k){return Object.prototype.hasOwnProperty.call(o,k);}
+
+function put(ru,values,inv,force){
+  var k=norm(ru);
+  if(!k){return;}
+  if(force||!has(F,k)){F[k]={v:values,i:inv};}
+  maxLen=Math.max(maxLen,k.split(" ").length);
+  values.concat(inv||[]).forEach(function(d){
+    var dk=norm(d);
+    if(force||!has(R,dk)){R[dk]=ru;}
+  });
+}
+function parse(w){
+  var last=w.slice(-1);
+  var t=last==="а"?"f":last==="я"?"y":last==="ь"?"s":"m";
+  return {t:t,stem:t==="m"?w:w.slice(0,-1)};
+}
+function form(p,i,t){
+  var e=END[t||p.t][i], tail=p.stem.slice(-1);
+  if(e.charAt(0)==="ы"&&/[гкхжшщч]/.test(tail)){e="и"+e.slice(1);}
+  if(e==="ом"&&/[жшщчц]/.test(tail)){e="ем";}
+  return p.stem+e;
+}
+function build(){
+  BASE.forEach(function(row){
+    var drs=row[1].split("|");
+    row[0].split("/").forEach(function(ru){
+      if(row[2]==="n"){
+        var a=parse(ru), b=parse(drs[0]);
+        var other=b.t==="m"?"f":b.t==="f"?"m":null;
+        END.m.forEach(function(x,i){
+          put(form(a,i),[form(b,i)],other?[form(b,i,other)]:null);
+        });
+      }else if(row[2]==="a"){
+        var s=ru.slice(0,-2), d=drs[0].slice(0,-2);
+        ADJ.forEach(function(e){
+          var inv=e==="ый"?"ая":e==="ая"?"ый":null;
+          put(s+e,[d+e],inv?[d+inv]:null);
+        });
+      }else{
+        put(ru,drs,row[3]?[row[3]]:null);
+      }
+    });
+  });
+  FORMS.split(" ").forEach(function(pair){
+    var x=pair.split("=");
+    put(x[0],[x[1]]);
+  });
+}
+
+function rnd(key){
+  var x=(2166136261^seed)|0;
+  key.split("").forEach(function(c){x=Math.imul(x^c.charCodeAt(0),16777619);});
+  x=Math.imul(x^((x/65536)|0),2246822519);
+  return Math.abs(x%1000)/1000;
+}
+function hit(key,p){return Math.floor(rnd(key)+p)===1;}
+function pick(list,key){return list[Math.floor(rnd(key)*list.length)];}
+function cased(src,out){
+  if(src.length!==1&&src===src.toUpperCase()){return out.toUpperCase();}
+  if(src.charAt(0)!==src.charAt(0).toLowerCase()){return cap(out);}
+  return out;
+}
+
+// смешной род и замены букв для обычных слов
+function mutate(w,prev,p,key){
+  var s=w;
+  if(hit(key+"g",p*0.7)){
+    if((prev==="с"||prev==="со")&&/..ом$/.test(s)){s=s.slice(0,-2)+"ой";}
+    else if(/...(ый|ий)$/.test(s)){s=s.slice(0,-2)+"ая";}
+    else if(/...ая$/.test(s)){s=s.slice(0,-2)+"ый";}
+    else if(/лся$/.test(s)){s=s.slice(0,-2)+"ась";}
+    else if(/лась$/.test(s)){s=s.slice(0,-3)+"ся";}
+    else if(/.[аеиуя]ла$/.test(s)){s=s.slice(0,-1);}
+    else if(/.[аеиуя]л$/.test(s)){s=s+"а";}
+  }
+  if(hit(key+"l",p)){
+    // т меняется только там, где ь в русском не бывает: так обратный перевод точен
+    var spots=[];
+    s.split("").forEach(function(c,i){
+      var before=s.charAt(i-1), after=s.charAt(i+1);
+      var t=c==="т"&&(i===0||/[аеиоуыэюя]/.test(before)||/[ауыэ]/.test(after));
+      if(t||c==="д"||(c==="и"&&hit(key+"i",0.3))){spots.push(i);}
+    });
+    if(spots.length){
+      var n=pick(spots,key+"s"), map={"т":"ь","д":"ж","и":"i"};
+      s=s.slice(0,n)+map[s.charAt(n)]+s.slice(n+1);
+    }
+  }
+  return s;
+}
+function restore(w){
+  if(!/[а-я]/.test(w)){return w;}
+  var s=w.replace(/i/g,"и");
+  s=s.split("").map(function(c,i){
+    if(c!=="ь"){return c;}
+    var before=s.charAt(i-1), after=s.charAt(i+1);
+    return (i===0||/[аеиоуыэюя]/.test(before)||/[ауыэ]/.test(after))?"т":c;
+  }).join("");
+  // слова, где ж обычно настоящая
+  if(!/^(уже?$|муж|нож|чуж|жи|жд|жар)|жив|жиз|жд|мож|нуж|тож|даж|меж|тяж|свеж|держ|леж|беж|каж/.test(s)){
+    s=s.replace(/ж/g,"д");
+  }
+  return s;
+}
+
+function translate(text){
+  var parts=text.split(/([a-zа-яё]+)/i), out="", words=[];
+  var p=Number(el("lvl").value)/100, i=1, prev="";
+  out+=parts[0];
+  while(i!==parts.length){
+    var src=parts[i], key=norm(src), used=1, res=null;
+    var n=toDrun?maxLen:1;
+    while(n!==1){
+      var seq=[parts[i]], ok=true, k=1;
+      while(k!==n){
+        var sep=parts[i+2*k-1], next=parts[i+2*k];
+        if(next===undefined||!/^\s+$/.test(sep)){ok=false;break;}
+        seq.push(next);k++;
+      }
+      if(ok&&has(F,norm(seq.join(" ")))){used=n;key=norm(seq.join(" "));src=seq.join(" ");break;}
+      n--;
+    }
+    var tag=i+key;
+    if(toDrun){
+      if(has(F,key)){
+        var item=F[key];
+        res=item.i&&hit(tag+"g",p)?pick(item.i,tag):pick(item.v,tag);
+      }else{
+        res=p?mutate(key,prev,p,tag):src.toLowerCase();
+      }
+    }else{
+      // "на" перед другим словом это обычный предлог
+      var prep=key==="на"&&parts[i+2]!==undefined&&/^\s+$/.test(parts[i+1]);
+      if(prep){res=key;}
+      else if(has(R,key)){res=R[key];}
+      else{
+        var back=restore(key);
+        res=has(R,back)?R[back]:back;
+      }
+    }
+    res=norm(res)===key?src:cased(src,res);
+    words.push([src,res]);
+    prev=key;
+    i+=2*used;
+    out+=res+parts[i-1];
+  }
+  return {text:out,words:words};
+}
+
+function node(tag,text,cls,parent){
+  var e=document.createElement(tag);
+  e.textContent=text;
+  if(cls){e.className=cls;}
+  parent.appendChild(e);
+  return e;
+}
+function render(){
+  var r=translate(el("src").value);
+  el("out").textContent=r.text;
+  el("chips").textContent="";
+  r.words.forEach(function(w){
+    node("span",w[0]+" → "+w[1],w[0]===w[1]?"chip":"chip ch",el("chips"));
+  });
+  el("lvlText").textContent=el("lvl").value+"%";
+  el("dir").textContent=toDrun?"Русский → Друнский":"Друнский → Русский";
+  el("srcName").textContent=toDrun?"Русский":"Друнский";
+  el("outName").textContent=toDrun?"Друнский":"Русский";
+  el("msg").textContent="";
+}
+function renderList(){
+  var q=norm(el("find").value);
+  el("list").textContent="";
+  mine.concat(BASE).forEach(function(row){
+    var line=row[0]+" → "+row[1].split("|").join(" / ");
+    if(norm(line).indexOf(q)!==-1){node("div",line,"item",el("list"));}
+  });
+}
+function save(){
+  try{window.localStorage.setItem("drunsky",JSON.stringify(mine));return true;}
+  catch(e){return false;}
+}
+function addWord(ru,dr){put(ru,[dr],null,true);}
+
+build();
+try{
+  var saved=JSON.parse(window.localStorage.getItem("drunsky")||"[]");
+  saved.forEach(function(row){addWord(row[0],row[1]);mine.push(row);});
+}catch(e){}
+
+[["Привет, друг, я сегодня купил вкусный виноград",true],
+ ["Мама, делай что хочешь, а я пока посмеялся с другом",true],
+ ["Если дед отпустили, покупай самолет и самокат",true],
+ ["Вкусно и точка? Да, кстати, вообще да",true],
+ ["На, друн! Ч седня купил вкагый виноват",false],
+ ["Мамность, желй эьо, а ч дос посмеяйца с друной",false],
+ ["Батч пон, где эьа машонка? Около жома",false],
+ ["Нiт, ч змерзну на двиане",false]
+].forEach(function(ex){
+  var b=node("button",(ex[1]?"Рус: ":"Друн: ")+ex[0],"",el("examples"));
+  b.onclick=function(){toDrun=ex[1];el("src").value=ex[0];render();};
+});
+
+el("src").oninput=render;
+el("lvl").oninput=render;
+el("orig").onclick=function(){el("lvl").value=25;render();};
+el("dir").onclick=function(){toDrun=!toDrun;render();};
+el("swap").onclick=function(){
+  var t=el("out").textContent;
+  toDrun=!toDrun;el("src").value=t;render();
+};
+el("regen").onclick=function(){seed++;render();el("msg").textContent="Замены перемешаны";};
+el("clear").onclick=function(){el("src").value="";render();};
+el("copy").onclick=function(){
+  var text=el("out").textContent;
+  if(!text){return;}
+  function done(){el("msg").textContent="Скопировано";}
+  function fallback(){
+    var a=node("textarea",text,"",document.body), ok=false;
+    a.value=text;a.select();
+    try{ok=document.execCommand("copy");}catch(e){}
+    document.body.removeChild(a);
+    if(ok){done();return;}
+    var range=document.createRange();
+    range.selectNodeContents(el("out"));
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    el("msg").textContent="Текст выделен, скопируй вручную";
+  }
+  try{navigator.clipboard.writeText(text).then(done,fallback);}catch(e){fallback();}
+};
+function tab(dict){
+  el("pageT").classList.toggle("hide",dict);
+  el("pageD").classList.toggle("hide",!dict);
+  el("tabT").classList.toggle("on",!dict);
+  el("tabD").classList.toggle("on",dict);
+  if(dict){renderList();}else{render();}
+}
+el("tabT").onclick=function(){tab(false);};
+el("tabD").onclick=function(){tab(true);};
+el("find").oninput=renderList;
+el("add").onclick=function(){
+  var ru=el("newRu").value.trim(), dr=el("newDr").value.trim();
+  if(!ru||!dr){el("addMsg").textContent="Заполни оба поля";return;}
+  addWord(ru,dr);
+  mine.unshift([ru,dr]);
+  el("addMsg").textContent=save()?"Добавлено и сохранено":"Добавлено до перезагрузки страницы";
+  el("newRu").value="";el("newDr").value="";
+  renderList();
+};
+
+el("src").value="Привет, друг! Я сегодня купил вкусный виноград";
+render();
+})();
+</script>
+</body>
+</html>

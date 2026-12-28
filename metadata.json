@@ -1,0 +1,6 @@
+{
+  "name": "Друнский",
+  "description": "Переводчик с русского на друнский и обратно с настройкой уровня друнскости, разбором по словам и личным словарём",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
